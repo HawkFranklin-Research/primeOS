@@ -1,0 +1,86 @@
+# Hawk-OS Default Profile — Ubuntu 26.04.1 LTS Server (Portable Extended Coder)
+# Duplicate this file under profiles/<client-name>.toml to customize per client!
+
+[profile]
+name = "public-demo"
+display_name = "Hawk-OS 26.04 LTS — Portable Extended Coder"
+description = "Ubuntu 26.04.1 LTS Server with OpenCode (dev), REA MCP, Chrome DevTools MCP, Ollama, Miniconda, Node 24, Bun, uv, and Google Colab CLI."
+
+[os]
+# Primary source: official Ubuntu 26.04.1 Live Server ISO (fast, offline base, zero debootstrap needed!)
+iso_path = "/path/to/ubuntu-26.04.1-live-server-amd64.iso"
+iso_variant = "ubuntu-server"          # "ubuntu-server" (recommended) or "ubuntu-server-minimal"
+# Fallback if iso_path is empty:
+codename = "resolute"
+version = "26.04.1"
+mirror = "http://archive.ubuntu.com/ubuntu"
+arch = "amd64"
+
+hostname_prefix = "hawk-coder"
+default_user = "coder"
+default_password = ""
+timezone = "UTC"
+locale = "en_US.UTF-8"
+
+[partitions]
+# Partition 1 is FIRST so Windows, macOS, and Ubuntu auto-mount it as a standard factory pendrive.
+share_size_mib = 8192                  # 8 GiB normal cross-platform USB partition
+share_fs = "exfat"                     # "exfat" (factory standard for 64GB sticks) or "fat32"
+share_label = "HAWK_DRIVE"
+
+efi_size_mib = 512                     # 512 MiB FAT32 UEFI boot partition (--removable GRUB)
+efi_label = "HAWK_EFI"
+bios_grub_size_mib = 2                 # 2 MiB BIOS Boot (Legacy BIOS fallback)
+os_label = "HAWK_OS"                   # Remaining space (~48+ GiB) formatted ext4
+
+[modules]
+# Toggleable per-client software modules
+opencode = true
+rea_mcp = true
+chrome_devtools_mcp = true
+ollama = true
+miniconda = true
+uv = true
+google_colab_cli = true
+
+[software]
+opencode_repo = "git@github.com:anomalyco/opencode.git"
+opencode_branch = "dev"
+opencode_install_dir = "/opt/opencode"
+
+rea_repo = "git@github.com:morluto/rea.git"
+rea_branch = "main"
+rea_install_dir = "/opt/rea"
+
+miniconda_url = "https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh"
+node_major = "24"                      # Fetches latest Node v24.x LTS (>= 24.22.1 required by REA)
+
+# Optional per-client additions
+extra_apt_packages = []
+extra_pip_packages = []
+extra_npm_packages = []
+# Cached ONCE in cache/ollama-models/ by `./hawk-os fetch` and stamped directly onto every flashed USB stick!
+preload_ollama_models = []
+# Optional path to a custom bash script run inside chroot at the end of provisioning:
+post_provision_script = ""
+
+[branding]
+banner_title = "HAWK-OS 26.04.1 LTS — Portable Extended Coder"
+share_readme_header = "HAWK-OS Portable Drive"
+
+[boot]
+autologin_tty1 = false
+boot_mode = "command"                  # "command" (run boot_command), "shell" (plain admin zsh), or "none"
+boot_command = "opencode"
+boot_fallback_command = ""
+wait_for_ollama = false
+check_wifi_prompt = true               # If offline on tty1, offer [w] Wi-Fi (nmtui) / [o] Offline / [s] Shell
+
+# Optional: pre-seed known Wi-Fi networks so the USB auto-connects on boot (otherwise offers [w] nmtui menu when offline)
+# [[wifi.networks]]
+# ssid = "MyOfficeWiFi"
+
+[safety]
+protected_labels = ["BACKUP", "ARCHIVE", "Windows", "New Volume", "SYSTEM"]
+min_usb_size_gib = 28
+max_usb_size_gib = 512

@@ -1,0 +1,70 @@
+# Example Client Profile — Copy & customize for any client deployment!
+# Run with: ./hawk-os --profile example-client build-golden
+
+[profile]
+name = "example-client"
+display_name = "Client Example — Custom AI Workstation USB"
+description = "Example template showing per-client branding, custom packages, and disabled modules."
+
+[os]
+iso_path = "/path/to/ubuntu-26.04.1-live-server-amd64.iso"
+iso_variant = "ubuntu-server"
+codename = "resolute"
+version = "26.04.1"
+mirror = "http://archive.ubuntu.com/ubuntu"
+arch = "amd64"
+hostname_prefix = "acme-coder"
+default_user = "dev"
+default_password = ""
+timezone = "UTC"
+locale = "en_US.UTF-8"
+
+[partitions]
+share_size_mib = 8192
+share_fs = "exfat"
+share_label = "ACME_USB"
+efi_size_mib = 512
+efi_label = "ACME_EFI"
+bios_grub_size_mib = 2
+os_label = "ACME_OS"
+
+[modules]
+opencode = true
+rea_mcp = false                        # Example: disable REA MCP for a non-RE client
+chrome_devtools_mcp = true
+ollama = true
+miniconda = true
+uv = true
+google_colab_cli = false
+
+[software]
+opencode_repo = "git@github.com:anomalyco/opencode.git"
+opencode_branch = "dev"
+opencode_install_dir = "/opt/opencode"
+rea_repo = "git@github.com:morluto/rea.git"
+rea_branch = "main"
+rea_install_dir = "/opt/rea"
+miniconda_url = "https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh"
+node_major = "24"
+extra_apt_packages = ["postgresql-client", "redis-tools"]
+extra_pip_packages = ["httpx", "rich"]
+extra_npm_packages = []
+preload_ollama_models = []
+post_provision_script = ""
+
+[branding]
+banner_title = "ACME Portable AI Workstation (Ubuntu 26.04.1 LTS)"
+share_readme_header = "ACME Portable Drive"
+
+[boot]
+autologin_tty1 = false
+boot_mode = "command"                  # "command", "shell", or "none"
+boot_command = "opencode"              # Any per-client CLI/TUI/app (e.g. opencode, claude, tmux, custom script)
+boot_fallback_command = ""
+wait_for_ollama = false
+check_wifi_prompt = true
+
+[safety]
+protected_labels = ["BACKUP", "ARCHIVE", "Windows", "New Volume", "SYSTEM"]
+min_usb_size_gib = 28
+max_usb_size_gib = 512

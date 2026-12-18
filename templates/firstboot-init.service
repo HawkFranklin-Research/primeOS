@@ -1,0 +1,12 @@
+[Unit]
+Description=Hawk-OS First-Boot Unique Identity & SSH Key Generator
+ConditionPathExists=!/var/lib/hawk-os-firstboot.done
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hawk-os-firstboot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
