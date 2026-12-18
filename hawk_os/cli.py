@@ -119,6 +119,14 @@ def cmd_list_usb(args: argparse.Namespace, bus: EventBus) -> int:
     return 0
 
 
+def cmd_portable(args, bus):
+    from .portable import build, verify
+    path = Path(args.directory)
+    count = build(load_config(args.profile), path) if args.cmd == "build-portable" else verify(path)
+    bus.result(args.cmd, f"Verified {count} files", {"directory": str(path), "files": count})
+    return 0
+
+
 def cmd_fetch(args: argparse.Namespace, bus: EventBus) -> int:
     cfg = load_config(args.profile)
     fetch_all(cfg, force=args.force, bus=bus)
@@ -141,6 +149,7 @@ def cmd_export_raw_img(args: argparse.Namespace, bus: EventBus) -> int:
     export_raw_image(
         cfg,
         image_size_gib=args.size_gib,
+        image_size_bytes=args.size_bytes,
         compress=not args.no_compress,
         hostname=args.hostname,
         bus=bus,
@@ -171,6 +180,7 @@ def cmd_flash(args: argparse.Namespace, bus: EventBus) -> int:
         cfg,
         args.device,
         hostname=hostname,
+        confirmed=info,
         allow_large=args.allow_large,
         power_off=args.power_off,
         bus=bus,
@@ -196,6 +206,7 @@ def cmd_flash_batch(args: argparse.Namespace, bus: EventBus) -> int:
         prefix=args.prefix,
         start_index=args.start_index,
         workers=args.workers,
+        confirmed=validated,
         allow_large=args.allow_large,
         power_off=args.power_off,
         bus=bus,
@@ -243,6 +254,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list-profiles", help="List available client build profiles")
     sub.add_parser("list-usb", help="List connected USB pendrives and safety status")
 
+    for name, help_text in [
+        ("build-portable", "Mode B: prepare a new folder on existing storage"),
+        ("verify-portable", "Mode B: check a bundle without launching it"),
+    ]:
+        sub.add_parser(name, help=help_text).add_argument("directory")
+
     p_fetch = sub.add_parser("fetch", help="Stage 1: Download & cache all upstream assets on host")
     p_fetch.add_argument("--force", action="store_true", help="Re-download cached installers")
 
@@ -254,7 +271,9 @@ def main(argv: list[str] | None = None) -> int:
         "export-raw-img",
         help="Stage 3-Win/Linux (sudo): Export raw bootable .img.zst (flashable from Windows Rufus/GUI or Linux)",
     )
-    p_exp.add_argument("--size-gib", type=int, default=24, help="Base raw image size in GiB (auto-grows on first boot)")
+    sizes = p_exp.add_mutually_exclusive_group()
+    sizes.add_argument("--size-bytes", type=int, help="Exact target capacity in bytes (512-byte aligned)")
+    sizes.add_argument("--size-gib", type=int, default=24, help="Base raw image size in GiB (auto-grows on first boot)")
     p_exp.add_argument("--no-compress", action="store_true", help="Leave uncompressed .img")
     p_exp.add_argument("--hostname", default=None, help="Default hostname baked into raw image")
 
@@ -280,6 +299,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     bus = EventBus(json_mode=args.json_events)
     dispatch = {
+        "build-portable": cmd_portable,
+        "verify-portable": cmd_portable,
         "doctor": cmd_doctor,
         "list-profiles": cmd_list_profiles,
         "list-usb": cmd_list_usb,

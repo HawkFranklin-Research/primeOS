@@ -175,7 +175,7 @@ def unmount_device_partitions(device_path: str) -> None:
         parts = line.split(None, 1)
         if len(parts) == 2 and parts[1].strip():
             part_dev = parts[0]
-            subprocess.run(["umount", "-f", part_dev], check=False)
+            subprocess.run(["umount", part_dev], check=True)
 
 
 def assert_unique_devices(devices: Iterable[str]) -> list[str]:

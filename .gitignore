@@ -17,3 +17,4 @@ __pycache__/
 *.key
 *.log
 *.csv
+/dist-demo/

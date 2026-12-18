@@ -131,7 +131,8 @@ def fetch_all(
                 raise RuntimeError(
                     "preload_ollama_models is configured, but 'ollama' CLI is not installed on this host!"
                 )
-            models_dir = cache / "ollama-models"
+            from .assets import model_cache
+            models_dir = model_cache(cfg)
             models_dir.mkdir(parents=True, exist_ok=True)
             bus.info(
                 "fetch",
@@ -151,6 +152,8 @@ def fetch_all(
                 # Wait up to 15s for isolated Ollama server to accept connections
                 ready = False
                 for _ in range(30):
+                    if srv.poll() is not None:
+                        raise RuntimeError("Isolated server failed to start")
                     try:
                         with urllib.request.urlopen("http://127.0.0.1:11439/api/tags", timeout=1):
                             ready = True

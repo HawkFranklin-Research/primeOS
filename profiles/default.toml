@@ -84,3 +84,20 @@ check_wifi_prompt = true               # If offline on tty1, offer [w] Wi-Fi (nm
 protected_labels = ["BACKUP", "ARCHIVE", "Windows", "New Volume", "SYSTEM"]
 min_usb_size_gib = 28
 max_usb_size_gib = 512
+
+# Mode B. Only include files staged for distribution.
+[portable]
+source = "../examples/portable/app"
+
+[portable.linux]
+provider = "none"
+command = ["{python}", "-I", "-B", "{root}/app/notes.py"]
+
+[portable.windows]
+provider = "none"
+command = ["{python}", "-I", "-B", "{root}/app/notes.py"]
+
+[hybrid]
+enabled = false
+bundle = "../dist/primeOS-coder-linux"
+pin_opencode = false

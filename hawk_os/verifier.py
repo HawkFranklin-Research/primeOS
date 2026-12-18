@@ -16,6 +16,7 @@ def verify_mounted_stick(
     root_mnt: Path,
     expected_root_uuid: str | None = None,
     expected_hostname: str | None = None,
+    cfg: HawkConfig | None = None,
 ) -> dict:
     """Verify critical boot files, fstab, repos, and binaries on a mounted Hawk-OS stick."""
     errors: list[str] = []
@@ -39,7 +40,14 @@ def verify_mounted_stick(
         "firstboot_unit": root_mnt / "etc/systemd/system/hawk-os-firstboot.service",
     }
 
+    optional = {
+        "opencode_repo": "opencode", "opencode_bin": "opencode", "bun_bin": "opencode",
+        "rea_repo": "rea_mcp", "rea_bin": "rea_mcp", "miniconda": "miniconda",
+        "uv_bin": "uv", "ollama_bin": "ollama", "chrome_mcp": "chrome_devtools_mcp",
+    }
     for name, path in required_paths.items():
+        if cfg and name in optional and not cfg.module_enabled(optional[name]):
+            continue
         if name == "vmlinuz_kernel":
             ok = any(path.glob("vmlinuz-*")) and any(path.glob("initrd.img-*"))
         else:
@@ -85,7 +93,7 @@ def verify_device(cfg: HawkConfig, device_path: str) -> dict:
     try:
         subprocess.run(["mount", "-o", "ro", p4, str(root_mnt)], check=True)
         subprocess.run(["mount", "-o", "ro", p2, str(root_mnt / "boot/efi")], check=True)
-        return verify_mounted_stick(root_mnt, expected_root_uuid=root_uuid)
+        return verify_mounted_stick(root_mnt, expected_root_uuid=root_uuid, cfg=cfg)
     finally:
         subprocess.run(["umount", "-lf", str(root_mnt / "boot/efi")], check=False)
         subprocess.run(["umount", "-lf", str(root_mnt)], check=False)

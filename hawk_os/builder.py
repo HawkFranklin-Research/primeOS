@@ -312,6 +312,7 @@ def export_raw_image(
     compress: bool = True,
     hostname: str | None = None,
     bus: EventBus | None = None,
+    image_size_bytes: int | None = None,
 ) -> Path:
     """Export a single bootable raw GPT .img (or .img.zst) that can be flashed directly
     from Windows (Rufus / Etcher / future Windows GUI) OR Linux dd!
@@ -326,10 +327,15 @@ def export_raw_image(
     from .flasher import populate_partitioned_disk
 
     raw_img = cfg.raw_disk_image
-    bus.info("export", f"Allocating {image_size_gib} GiB raw disk image -> {raw_img.name}", percent=10)
-    if raw_img.exists():
-        raw_img.unlink()
-    _run(["truncate", "-s", f"{image_size_gib}G", str(raw_img)])
+    size = image_size_bytes if image_size_bytes is not None else image_size_gib * 1024**3
+    if size % 512 or size <= (int(cfg.partitions["share_size_mib"]) + 1024) * 1024**2:
+        raise ValueError("Image must be 512-byte aligned with space for Ubuntu")
+    bus.info("export", f"Allocating {size} bytes -> {raw_img.name}", percent=10)
+    if raw_img.exists() or raw_img.is_symlink():
+        raise FileExistsError(f"Move existing image before rebuilding: {raw_img}")
+    with raw_img.open("xb") as output:
+        output.truncate(size)
+    raw_img.chmod(0o600)
 
     loop_dev = subprocess.check_output(
         ["losetup", "--find", "--show", "--partscan", str(raw_img)], text=True
